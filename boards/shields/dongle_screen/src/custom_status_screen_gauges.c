@@ -9,7 +9,7 @@
 // Dark "gauges" theme: graphite background, amber accent, ring battery
 // indicators. Selected via CONFIG_DONGLE_SCREEN_THEME_GAUGES; otherwise the
 // light paper screen (custom_status_screen.c) is used.
-#if IS_ENABLED(CONFIG_DONGLE_SCREEN_THEME_GAUGES)
+#if CONFIG_DONGLE_SCREEN_THEME_GAUGES
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
