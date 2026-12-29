@@ -21,21 +21,14 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "battery_status.h"
 #include "../brightness.h"
 
-// Accent color of the custom dark theme (cyan), kept in sync with
-// custom_status_screen.c
-#define BATTERY_ACCENT_COLOR lv_color_hex(0x00E5FF)
-
-// Battery bar geometry: canvas is 102 px wide, the bar itself is 7 px tall
-// (rows 1..7) with rounded corners on rows 0 and 8.
-#define BATTERY_CANVAS_WIDTH 102
-#define BATTERY_CANVAS_HEIGHT 9
-#define BATTERY_BAR_HEIGHT 7
-
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_DONGLE_BATTERY)
     #define SOURCE_OFFSET 1
 #else
     #define SOURCE_OFFSET 0
 #endif
+
+// Two battery cards: LEFT and RIGHT half (pair the left half first!)
+#define BATTERY_CARD_COUNT 2
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
@@ -46,11 +39,12 @@ struct battery_state {
 };
 
 struct battery_object {
-    lv_obj_t *symbol;
-    lv_obj_t *label;
-} battery_objects[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET];
-    
-static lv_color_t battery_image_buffer[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET][BATTERY_CANVAS_WIDTH * BATTERY_CANVAS_HEIGHT];
+    lv_obj_t *card;
+    lv_obj_t *percent_label;
+    lv_obj_t *bar;
+} battery_objects[BATTERY_CARD_COUNT];
+
+static const char *battery_card_names[BATTERY_CARD_COUNT] = {"LEFT", "RIGHT"};
 
 // Peripheral reconnection tracking
 // ZMK sends battery events with level < 1 when peripherals disconnect
@@ -66,114 +60,69 @@ static bool is_peripheral_reconnecting(uint8_t source, uint8_t new_level) {
     if (source >= (ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET)) {
         return false;
     }
-    
+
     int8_t previous_level = last_battery_levels[source];
-    
+
     // Reconnection detected if:
     // 1. Previous level was < 1 (disconnected/unknown) AND
     // 2. New level is >= 1 (valid battery level)
     bool reconnecting = (previous_level < 1) && (new_level >= 1);
-    
+
     if (reconnecting) {
-        LOG_INF("Peripheral %d reconnection: %d%% -> %d%% (was %s)", 
-                source, previous_level, new_level, 
+        LOG_INF("Peripheral %d reconnection: %d%% -> %d%% (was %s)",
+                source, previous_level, new_level,
                 previous_level == -1 ? "never seen" : "disconnected");
     }
-    
+
     return reconnecting;
 }
 
-static void draw_battery(lv_obj_t *canvas, uint8_t level, bool usb_present) {
-    
-    if (level < 1)
-    {
-        lv_canvas_fill_bg(canvas, lv_palette_main(LV_PALETTE_RED), LV_OPA_COVER);
-    } else if (level <= 10) {
-        lv_canvas_fill_bg(canvas, lv_palette_main(LV_PALETTE_YELLOW), LV_OPA_COVER);
-    } else {
-        lv_canvas_fill_bg(canvas, BATTERY_ACCENT_COLOR, LV_OPA_COVER);
-    }
-
-    
-    lv_draw_rect_dsc_t rect_fill_dsc;
-    lv_draw_rect_dsc_init(&rect_fill_dsc);
-    rect_fill_dsc.bg_color = lv_color_black();
-
-
-
-    lv_canvas_set_px(canvas, 0, 0, lv_color_black());
-    lv_canvas_set_px(canvas, 0, BATTERY_CANVAS_HEIGHT - 1, lv_color_black());
-    lv_canvas_set_px(canvas, BATTERY_CANVAS_WIDTH - 1, 0, lv_color_black());
-    lv_canvas_set_px(canvas, BATTERY_CANVAS_WIDTH - 1, BATTERY_CANVAS_HEIGHT - 1, lv_color_black());
-
-    if (level <= 99 && level > 0)
-    {
-        lv_canvas_draw_rect(canvas, level, 1, 100 - level, BATTERY_BAR_HEIGHT, &rect_fill_dsc);
-        for (int y = 1; y <= BATTERY_BAR_HEIGHT; y++) {
-            lv_canvas_set_px(canvas, 100, y, lv_color_black());
-        }
-    }
-    
-}
-
 static void set_battery_symbol(lv_obj_t *widget, struct battery_state state) {
-    if (state.source >= ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET) {
+    // Map the event source to a card; the dongle's own battery (source 0
+    // when enabled) has no card in this layout.
+    int card = state.source - SOURCE_OFFSET;
+    if (card < 0 || card >= BATTERY_CARD_COUNT) {
         return;
     }
-    
+
     // Check for reconnection using the existing battery level mechanism
     bool reconnecting = is_peripheral_reconnecting(state.source, state.level);
-    
+
     // Update our tracking
     last_battery_levels[state.source] = state.level;
 
-
     // Wake screen on reconnection
     if (reconnecting) {
-#if CONFIG_DONGLE_SCREEN_IDLE_TIMEOUT_S > 0    
-        LOG_INF("Peripheral %d reconnected (battery: %d%%), requesting screen wake", 
+#if CONFIG_DONGLE_SCREEN_IDLE_TIMEOUT_S > 0
+        LOG_INF("Peripheral %d reconnected (battery: %d%%), requesting screen wake",
                 state.source, state.level);
         brightness_wake_screen_on_reconnect();
-#else 
-        LOG_INF("Peripheral %d reconnected (battery: %d%%)", 
+#else
+        LOG_INF("Peripheral %d reconnected (battery: %d%%)",
                 state.source, state.level);
 #endif
     }
 
-
     LOG_DBG("source: %d, level: %d, usb: %d", state.source, state.level, state.usb_present);
-    lv_obj_t *symbol = battery_objects[state.source].symbol;
-    lv_obj_t *label = battery_objects[state.source].label;
 
-    draw_battery(symbol, state.level, state.usb_present);
-    
-    if (state.level > 0) {
-        lv_obj_set_style_text_color(label, lv_color_white(), 0);
-        lv_label_set_text_fmt(label, "%4u", state.level);
+    struct battery_object *b = &battery_objects[card];
+
+    if (state.level < 1) {
+        // Disconnected / unknown: red "X", empty bar
+        lv_label_set_text(b->percent_label, "X");
+        lv_obj_set_style_text_color(b->percent_label, lv_color_hex(0xFF5A5A), 0);
+        lv_obj_set_style_bg_color(b->bar, lv_color_hex(0xFF5A5A), LV_PART_INDICATOR);
+        lv_bar_set_value(b->bar, 0, LV_ANIM_OFF);
     } else {
-        lv_obj_set_style_text_color(label, lv_palette_main(LV_PALETTE_RED), 0);
-        lv_label_set_text(label, "X");
+        lv_color_t bar_color = (state.level <= 10) ? lv_color_hex(0xF5C542)
+                                                   : lv_color_hex(0x5B8CFF);
+        lv_label_set_text_fmt(b->percent_label, "%u%%", state.level);
+        lv_obj_set_style_text_color(b->percent_label,
+                                    (state.level <= 10) ? lv_color_hex(0xF5C542)
+                                                        : lv_color_hex(0xE0E7FF), 0);
+        lv_obj_set_style_bg_color(b->bar, bar_color, LV_PART_INDICATOR);
+        lv_bar_set_value(b->bar, state.level, LV_ANIM_OFF);
     }
-
-    if (state.level < 1)
-    {
-        lv_obj_set_style_text_color(label, lv_palette_main(LV_PALETTE_RED), 0);
-        lv_label_set_text(label, "X");
-    } else if (state.level <= 10) {
-        lv_obj_set_style_text_color(label, lv_palette_main(LV_PALETTE_YELLOW), 0);
-        lv_label_set_text_fmt(label, "%4u", state.level);
-    } else {
-        lv_obj_set_style_text_color(label, lv_color_white(), 0);
-        lv_label_set_text_fmt(label, "%4u", state.level);
-    }
-    
-    
-    
-    lv_obj_clear_flag(symbol, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_foreground(symbol);
-    lv_obj_clear_flag(label, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_foreground(label);
-
 }
 
 void battery_status_update_cb(struct battery_state state) {
@@ -200,7 +149,7 @@ static struct battery_state central_battery_status_get_state(const zmk_event_t *
     };
 }
 
-static struct battery_state battery_status_get_state(const zmk_event_t *eh) { 
+static struct battery_state battery_status_get_state(const zmk_event_t *eh) {
     if (as_zmk_peripheral_battery_state_changed(eh) != NULL) {
         return peripheral_battery_status_get_state(eh);
     } else {
@@ -225,24 +174,53 @@ ZMK_SUBSCRIPTION(widget_dongle_battery_status, zmk_usb_conn_state_changed);
 
 int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
+    lv_obj_set_size(widget->obj, 220, 64);
+    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
+    lv_obj_clear_flag(widget->obj, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_set_size(widget->obj, 240, 44);
-    
-    for (int i = 0; i < ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET; i++) {
-        lv_obj_t *image_canvas = lv_canvas_create(widget->obj);
-        lv_obj_t *battery_label = lv_label_create(widget->obj);
+    for (int i = 0; i < BATTERY_CARD_COUNT; i++) {
+        lv_obj_t *card = lv_obj_create(widget->obj);
+        lv_obj_set_size(card, 105, 64);
+        lv_obj_set_pos(card, i * 115, 0);
+        lv_obj_set_style_bg_color(card, lv_color_hex(0x151C3F), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_radius(card, 12, LV_PART_MAIN);
+        lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
+        lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
-        lv_canvas_set_buffer(image_canvas, battery_image_buffer[i], BATTERY_CANVAS_WIDTH, BATTERY_CANVAS_HEIGHT, LV_IMG_CF_TRUE_COLOR);
+        lv_obj_t *percent_label = lv_label_create(card);
+        lv_label_set_text(percent_label, "--");
+        lv_obj_set_style_text_font(percent_label, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_color(percent_label, lv_color_hex(0x8B97C9), 0);
+        lv_obj_align(percent_label, LV_ALIGN_TOP_RIGHT, -10, 8);
 
-        lv_obj_align(image_canvas, LV_ALIGN_BOTTOM_MID, -60 +(i * 120), -8);
-        lv_obj_align(battery_label, LV_ALIGN_TOP_MID, -60 +(i * 120), 0);
+        lv_obj_t *name_label = lv_label_create(card);
+        lv_label_set_text(name_label, battery_card_names[i]);
+        lv_obj_set_style_text_font(name_label, &lv_font_montserrat_12, 0);
+        lv_obj_set_style_text_color(name_label, lv_color_hex(0x7C89C0), 0);
+        lv_obj_set_pos(name_label, 10, 30);
 
-        lv_obj_add_flag(image_canvas, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(battery_label, LV_OBJ_FLAG_HIDDEN);
-        
+        lv_obj_t *bar = lv_bar_create(card);
+        lv_obj_set_size(bar, 85, 6);
+        lv_obj_set_pos(bar, 10, 48);
+        lv_bar_set_range(bar, 0, 100);
+        lv_bar_set_value(bar, 0, LV_ANIM_OFF);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(0x2A3363), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_radius(bar, 3, LV_PART_MAIN);
+        lv_obj_set_style_border_width(bar, 0, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(bar, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(0x5B8CFF), LV_PART_INDICATOR);
+        lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_INDICATOR);
+        lv_obj_set_style_radius(bar, 3, LV_PART_INDICATOR);
+
         battery_objects[i] = (struct battery_object){
-            .symbol = image_canvas,
-            .label = battery_label,
+            .card = card,
+            .percent_label = percent_label,
+            .bar = bar,
         };
     }
 
