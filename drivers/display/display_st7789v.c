@@ -290,29 +290,6 @@ static int st7789v_set_orientation(const struct device *dev,
 	return 0;
 }
 
-/* The ST7789 keeps its GRAM powered across MCU resets, so pixels written by
- * a previous firmware survive a reboot and show up as "ghosts" in areas that
- * LVGL (partial refresh) never redraws. Clear the whole GRAM once at init.
- */
-static void st7789v_clearGRAM(const struct device *dev)
-{
-	uint16_t line[240] = {0};
-	uint16_t spi_data[2];
-
-	spi_data[0] = sys_cpu_to_be16(0);
-	spi_data[1] = sys_cpu_to_be16(239);
-	st7789v_transmit(dev, ST7789V_CMD_CASET, (uint8_t *)&spi_data[0], 4);
-
-	spi_data[0] = sys_cpu_to_be16(0);
-	spi_data[1] = sys_cpu_to_be16(319);
-	st7789v_transmit(dev, ST7789V_CMD_RASET, (uint8_t *)&spi_data[0], 4);
-
-	for (uint16_t row = 0; row < 320; row++) {
-		st7789v_transmit(dev, row == 0 ? ST7789V_CMD_RAMWR : ST7789V_CMD_NONE,
-				 (void *)line, sizeof(line));
-	}
-}
-
 static void st7789v_lcd_init(const struct device *dev)
 {
 	struct st7789v_data *data = dev->data;
@@ -424,8 +401,6 @@ static int st7789v_init(const struct device *dev)
 	st7789v_lcd_init(dev);
 
 	st7789v_exit_sleep(dev);
-
-	st7789v_clearGRAM(dev);
 
 	return 0;
 }
