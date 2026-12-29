@@ -44,7 +44,7 @@ static struct k_timer mod_status_timer;
 int zmk_widget_mod_status_init(struct zmk_widget_mod_status *widget, lv_obj_t *parent)
 {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 220, 18);
+    lv_obj_set_size(widget->obj, 250, 18);
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
@@ -56,8 +56,8 @@ int zmk_widget_mod_status_init(struct zmk_widget_mod_status *widget, lv_obj_t *p
         lv_label_set_text(widget->labels[i], mod_names[i]);
         lv_obj_set_style_text_font(widget->labels[i], &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(widget->labels[i], lv_color_hex(0x3A4270), 0);
-        // Evenly spread the five labels across the 220 px row
-        lv_obj_align(widget->labels[i], LV_ALIGN_TOP_MID, -88 + i * 44, 0);
+        // Evenly spread the five labels across the 250 px row
+        lv_obj_align(widget->labels[i], LV_ALIGN_TOP_MID, -100 + i * 50, 0);
     }
 
     k_timer_init(&mod_status_timer, mod_status_timer_cb, NULL);

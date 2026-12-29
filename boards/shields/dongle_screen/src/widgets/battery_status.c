@@ -174,7 +174,7 @@ ZMK_SUBSCRIPTION(widget_dongle_battery_status, zmk_usb_conn_state_changed);
 
 int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 220, 60);
+    lv_obj_set_size(widget->obj, 250, 60);
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
@@ -182,8 +182,8 @@ int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_statu
 
     for (int i = 0; i < BATTERY_CARD_COUNT; i++) {
         lv_obj_t *card = lv_obj_create(widget->obj);
-        lv_obj_set_size(card, 105, 60);
-        lv_obj_set_pos(card, i * 115, 0);
+        lv_obj_set_size(card, 120, 60);
+        lv_obj_set_pos(card, i * 130, 0);
         lv_obj_set_style_bg_color(card, lv_color_hex(0x151C3F), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_radius(card, 12, LV_PART_MAIN);
@@ -204,7 +204,7 @@ int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_statu
         lv_obj_set_pos(name_label, 10, 26);
 
         lv_obj_t *bar = lv_bar_create(card);
-        lv_obj_set_size(bar, 85, 6);
+        lv_obj_set_size(bar, 100, 6);
         lv_obj_set_pos(bar, 10, 44);
         lv_bar_set_range(bar, 0, 100);
         lv_bar_set_value(bar, 0, LV_ANIM_OFF);
