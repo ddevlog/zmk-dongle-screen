@@ -94,7 +94,7 @@ ZMK_SUBSCRIPTION(widget_output_status, zmk_usb_conn_state_changed);
 int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_obj_t *parent)
 {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 260, 28);
+    lv_obj_set_size(widget->obj, 250, 28);
     lv_obj_set_style_bg_color(widget->obj, lv_color_hex(0x151C3F), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(widget->obj, 14, LV_PART_MAIN);
