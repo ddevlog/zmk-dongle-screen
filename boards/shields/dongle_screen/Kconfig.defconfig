@@ -15,6 +15,7 @@ config ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
     select LV_USE_ANIMATION
     select LV_USE_LINE 
     select LV_USE_BAR
+    select LV_USE_ARC
     select LV_FONT_UNSCII_8
     select ZMK_WPM
     select ZMK_HID_INDICATORS
@@ -233,4 +234,12 @@ config DONGLE_SCREEN_SYSTEM_ICON
 config DONGLE_SCREEN_NAME_LABEL
     string "Keyboard name shown in the top bar of the status screen"
     default "CORNE"
+
+config DONGLE_SCREEN_THEME_GAUGES
+    bool "Use the dark 'gauges' theme (ring battery indicators) instead of light paper"
+    default n
+    help
+      When enabled, the status screen uses the graphite/amber gauges layout
+      (custom_status_screen_gauges.c). When disabled, the light paper layout
+      (custom_status_screen.c) is used.
 endif
