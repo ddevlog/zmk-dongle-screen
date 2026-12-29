@@ -62,9 +62,7 @@ int zmk_widget_layer_status_init(struct zmk_widget_layer_status *widget, lv_obj_
 {
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, 260, 94);
-    lv_obj_set_style_bg_color(widget->obj, lv_color_hex(0x1D254E), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_radius(widget->obj, 14, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
     lv_obj_clear_flag(widget->obj, LV_OBJ_FLAG_SCROLLABLE);
@@ -72,18 +70,18 @@ int zmk_widget_layer_status_init(struct zmk_widget_layer_status *widget, lv_obj_
     widget->index_label = lv_label_create(widget->obj);
     lv_label_set_text(widget->index_label, "LAYER 0");
     lv_obj_set_style_text_font(widget->index_label, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(widget->index_label, lv_color_hex(0x7C89C0), 0);
+    lv_obj_set_style_text_color(widget->index_label, lv_color_hex(0x9A968C), 0);
     lv_obj_align(widget->index_label, LV_ALIGN_TOP_MID, 0, 10);
 
     widget->name_label = lv_label_create(widget->obj);
     lv_label_set_text(widget->name_label, "");
     lv_obj_set_style_text_font(widget->name_label, &lv_font_montserrat_28, 0);
-    lv_obj_set_style_text_color(widget->name_label, lv_color_hex(0xE0E7FF), 0);
+    lv_obj_set_style_text_color(widget->name_label, lv_color_hex(0x1A1A1A), 0);
     lv_obj_align(widget->name_label, LV_ALIGN_CENTER, 0, -4);
 
     lv_obj_t *underline = lv_obj_create(widget->obj);
     lv_obj_set_size(underline, 40, 3);
-    lv_obj_set_style_bg_color(underline, lv_color_hex(0x5B8CFF), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(underline, lv_color_hex(0x2456E6), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(underline, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_radius(underline, 2, LV_PART_MAIN);
     lv_obj_set_style_border_width(underline, 0, LV_PART_MAIN);

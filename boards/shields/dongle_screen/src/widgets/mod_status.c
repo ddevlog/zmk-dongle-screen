@@ -29,7 +29,9 @@ static void update_mod_status(struct zmk_widget_mod_status *widget)
     for (int i = 0; i < MOD_STATUS_COUNT; i++)
     {
         lv_obj_set_style_text_color(widget->labels[i],
-                                    active[i] ? lv_color_hex(0x9DB4FF) : lv_color_hex(0x3A4270), 0);
+                                    active[i] ? lv_color_hex(0x1A1A1A) : lv_color_hex(0x9A968C), 0);
+        lv_obj_set_style_border_color(widget->labels[i],
+                                      active[i] ? lv_color_hex(0x1A1A1A) : lv_color_hex(0xDDD8CC), 0);
     }
 }
 
@@ -44,7 +46,7 @@ static struct k_timer mod_status_timer;
 int zmk_widget_mod_status_init(struct zmk_widget_mod_status *widget, lv_obj_t *parent)
 {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 260, 18);
+    lv_obj_set_size(widget->obj, 260, 26);
     lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
@@ -55,8 +57,14 @@ int zmk_widget_mod_status_init(struct zmk_widget_mod_status *widget, lv_obj_t *p
         widget->labels[i] = lv_label_create(widget->obj);
         lv_label_set_text(widget->labels[i], mod_names[i]);
         lv_obj_set_style_text_font(widget->labels[i], &lv_font_montserrat_12, 0);
-        lv_obj_set_style_text_color(widget->labels[i], lv_color_hex(0x3A4270), 0);
-        // Evenly spread the five labels across the 260 px row
+        lv_obj_set_style_text_color(widget->labels[i], lv_color_hex(0x9A968C), 0);
+        lv_obj_set_style_border_width(widget->labels[i], 1, 0);
+        lv_obj_set_style_border_color(widget->labels[i], lv_color_hex(0xDDD8CC), 0);
+        lv_obj_set_style_radius(widget->labels[i], 4, 0);
+        lv_obj_set_style_pad_hor(widget->labels[i], 6, 0);
+        lv_obj_set_style_pad_ver(widget->labels[i], 3, 0);
+        lv_obj_set_style_bg_opa(widget->labels[i], LV_OPA_TRANSP, 0);
+        // Evenly spread the five boxed labels across the 260 px row
         lv_obj_align(widget->labels[i], LV_ALIGN_TOP_MID, -104 + i * 52, 0);
     }
 

@@ -48,24 +48,22 @@ static void set_status_symbol(struct zmk_widget_output_status *widget, struct ou
 
     if (state.selected_endpoint.transport == ZMK_TRANSPORT_USB)
     {
-        // Blue when USB HID is ready, red when powered but not connected
-        indicator_color = state.usb_is_hid_ready ? lv_color_hex(0x5B8CFF) : lv_color_hex(0xFF5A5A);
+        indicator_color = state.usb_is_hid_ready ? lv_color_hex(0x2456E6) : lv_color_hex(0xD03030);
         snprintf(transport_text, sizeof(transport_text), "USB");
     }
     else
     {
-        // Green: connected, blue: bonded, dim: free profile
         if (state.active_profile_connected == 1)
         {
-            indicator_color = lv_color_hex(0x4ADE80);
+            indicator_color = lv_color_hex(0x2456E6);
         }
         else if (state.active_profile_bonded == 1)
         {
-            indicator_color = lv_color_hex(0x5B8CFF);
+            indicator_color = lv_color_hex(0x9A968C);
         }
         else
         {
-            indicator_color = lv_color_hex(0x3A4270);
+            indicator_color = lv_color_hex(0xDDD8CC);
         }
         snprintf(transport_text, sizeof(transport_text), "BT %d", state.active_profile_index + 1);
     }
@@ -95,9 +93,7 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
 {
     widget->obj = lv_obj_create(parent);
     lv_obj_set_size(widget->obj, 260, 28);
-    lv_obj_set_style_bg_color(widget->obj, lv_color_hex(0x151C3F), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_radius(widget->obj, 14, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
     lv_obj_clear_flag(widget->obj, LV_OBJ_FLAG_SCROLLABLE);
@@ -105,7 +101,7 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     widget->indicator = lv_obj_create(widget->obj);
     lv_obj_set_size(widget->indicator, 5, 12);
     lv_obj_set_style_radius(widget->indicator, 3, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(widget->indicator, lv_color_hex(0x5B8CFF), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(widget->indicator, lv_color_hex(0x2456E6), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(widget->indicator, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->indicator, 0, LV_PART_MAIN);
     lv_obj_clear_flag(widget->indicator, LV_OBJ_FLAG_SCROLLABLE);
@@ -114,12 +110,12 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     widget->name_label = lv_label_create(widget->obj);
     lv_label_set_text(widget->name_label, CONFIG_DONGLE_SCREEN_NAME_LABEL);
     lv_obj_set_style_text_font(widget->name_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(widget->name_label, lv_color_hex(0xE0E7FF), 0);
+    lv_obj_set_style_text_color(widget->name_label, lv_color_hex(0x1A1A1A), 0);
     lv_obj_align(widget->name_label, LV_ALIGN_LEFT_MID, 26, 0);
 
     widget->transport_label = lv_label_create(widget->obj);
     lv_obj_set_style_text_font(widget->transport_label, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(widget->transport_label, lv_color_hex(0x8B97C9), 0);
+    lv_obj_set_style_text_color(widget->transport_label, lv_color_hex(0x9A968C), 0);
     lv_label_set_text(widget->transport_label, "");
     lv_obj_align(widget->transport_label, LV_ALIGN_RIGHT_MID, -12, 0);
 

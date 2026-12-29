@@ -110,16 +110,16 @@ static void set_battery_symbol(lv_obj_t *widget, struct battery_state state) {
     if (state.level < 1) {
         // Disconnected / unknown: red "X", empty bar
         lv_label_set_text(b->percent_label, "X");
-        lv_obj_set_style_text_color(b->percent_label, lv_color_hex(0xFF5A5A), 0);
-        lv_obj_set_style_bg_color(b->bar, lv_color_hex(0xFF5A5A), LV_PART_INDICATOR);
+        lv_obj_set_style_text_color(b->percent_label, lv_color_hex(0xD03030), 0);
+        lv_obj_set_style_bg_color(b->bar, lv_color_hex(0xD03030), LV_PART_INDICATOR);
         lv_bar_set_value(b->bar, 0, LV_ANIM_OFF);
     } else {
-        lv_color_t bar_color = (state.level <= 10) ? lv_color_hex(0xF5C542)
-                                                   : lv_color_hex(0x5B8CFF);
+        lv_color_t bar_color = (state.level <= 10) ? lv_color_hex(0xE0A000)
+                                                   : lv_color_hex(0x2456E6);
         lv_label_set_text_fmt(b->percent_label, "%u%%", state.level);
         lv_obj_set_style_text_color(b->percent_label,
-                                    (state.level <= 10) ? lv_color_hex(0xF5C542)
-                                                        : lv_color_hex(0xE0E7FF), 0);
+                                    (state.level <= 10) ? lv_color_hex(0xE0A000)
+                                                        : lv_color_hex(0x1A1A1A), 0);
         lv_obj_set_style_bg_color(b->bar, bar_color, LV_PART_INDICATOR);
         lv_bar_set_value(b->bar, state.level, LV_ANIM_OFF);
     }
@@ -184,23 +184,23 @@ int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_statu
         lv_obj_t *card = lv_obj_create(widget->obj);
         lv_obj_set_size(card, 125, 60);
         lv_obj_set_pos(card, i * 135, 0);
-        lv_obj_set_style_bg_color(card, lv_color_hex(0x151C3F), LV_PART_MAIN);
-        lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_style_radius(card, 12, LV_PART_MAIN);
-        lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(card, LV_OPA_TRANSP, LV_PART_MAIN);
+        lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
+        lv_obj_set_style_border_color(card, lv_color_hex(0xDDD8CC), LV_PART_MAIN);
+        lv_obj_set_style_radius(card, 8, LV_PART_MAIN);
         lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
         lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *percent_label = lv_label_create(card);
         lv_label_set_text(percent_label, "--");
         lv_obj_set_style_text_font(percent_label, &lv_font_montserrat_16, 0);
-        lv_obj_set_style_text_color(percent_label, lv_color_hex(0x8B97C9), 0);
+        lv_obj_set_style_text_color(percent_label, lv_color_hex(0x9A968C), 0);
         lv_obj_align(percent_label, LV_ALIGN_TOP_RIGHT, -10, 6);
 
         lv_obj_t *name_label = lv_label_create(card);
         lv_label_set_text(name_label, battery_card_names[i]);
         lv_obj_set_style_text_font(name_label, &lv_font_montserrat_12, 0);
-        lv_obj_set_style_text_color(name_label, lv_color_hex(0x7C89C0), 0);
+        lv_obj_set_style_text_color(name_label, lv_color_hex(0x1A1A1A), 0);
         lv_obj_set_pos(name_label, 10, 26);
 
         lv_obj_t *bar = lv_bar_create(card);
@@ -208,12 +208,12 @@ int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_statu
         lv_obj_set_pos(bar, 10, 44);
         lv_bar_set_range(bar, 0, 100);
         lv_bar_set_value(bar, 0, LV_ANIM_OFF);
-        lv_obj_set_style_bg_color(bar, lv_color_hex(0x2A3363), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(0xE5E1D6), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_radius(bar, 3, LV_PART_MAIN);
         lv_obj_set_style_border_width(bar, 0, LV_PART_MAIN);
         lv_obj_set_style_pad_all(bar, 0, LV_PART_MAIN);
-        lv_obj_set_style_bg_color(bar, lv_color_hex(0x5B8CFF), LV_PART_INDICATOR);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(0x2456E6), LV_PART_INDICATOR);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_INDICATOR);
         lv_obj_set_style_radius(bar, 3, LV_PART_INDICATOR);
 
