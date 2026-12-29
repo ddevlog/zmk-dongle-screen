@@ -61,25 +61,25 @@ lv_obj_t *zmk_display_status_screen()
     // Top bar: connection indicator + keyboard name + output (USB / BT n)
 #if CONFIG_DONGLE_SCREEN_OUTPUT_ACTIVE
     zmk_widget_output_status_init(&output_status_widget, screen);
-    lv_obj_align(zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_TOP_MID, 4, 16);
+    lv_obj_align(zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_TOP_MID, 0, 16);
 #endif
 
     // Layer card: "LAYER n" + big layer name + accent underline
 #if CONFIG_DONGLE_SCREEN_LAYER_ACTIVE
     zmk_widget_layer_status_init(&layer_status_widget, screen);
-    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_TOP_MID, 4, 52);
+    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_TOP_MID, 0, 52);
 #endif
 
     // Modifier row: CAPS CTRL SHIFT ALT GUI
 #if CONFIG_DONGLE_SCREEN_MODIFIER_ACTIVE
     zmk_widget_mod_status_init(&mod_widget, screen);
-    lv_obj_align(zmk_widget_mod_status_obj(&mod_widget), LV_ALIGN_TOP_MID, 4, 152);
+    lv_obj_align(zmk_widget_mod_status_obj(&mod_widget), LV_ALIGN_TOP_MID, 0, 152);
 #endif
 
     // Battery cards: LEFT / RIGHT with percentage and progress bar
 #if CONFIG_DONGLE_SCREEN_BATTERY_ACTIVE
     zmk_widget_dongle_battery_status_init(&dongle_battery_status_widget, screen);
-    lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_MID, 4, 178);
+    lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_MID, 0, 178);
 #endif
 
     return screen;
