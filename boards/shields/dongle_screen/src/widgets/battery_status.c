@@ -21,6 +21,16 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "battery_status.h"
 #include "../brightness.h"
 
+// Accent color of the custom dark theme (cyan), kept in sync with
+// custom_status_screen.c
+#define BATTERY_ACCENT_COLOR lv_color_hex(0x00E5FF)
+
+// Battery bar geometry: canvas is 102 px wide, the bar itself is 7 px tall
+// (rows 1..7) with rounded corners on rows 0 and 8.
+#define BATTERY_CANVAS_WIDTH 102
+#define BATTERY_CANVAS_HEIGHT 9
+#define BATTERY_BAR_HEIGHT 7
+
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_DONGLE_BATTERY)
     #define SOURCE_OFFSET 1
 #else
@@ -40,7 +50,7 @@ struct battery_object {
     lv_obj_t *label;
 } battery_objects[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET];
     
-static lv_color_t battery_image_buffer[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET][102 * 5];
+static lv_color_t battery_image_buffer[ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET][BATTERY_CANVAS_WIDTH * BATTERY_CANVAS_HEIGHT];
 
 // Peripheral reconnection tracking
 // ZMK sends battery events with level < 1 when peripherals disconnect
@@ -81,7 +91,7 @@ static void draw_battery(lv_obj_t *canvas, uint8_t level, bool usb_present) {
     } else if (level <= 10) {
         lv_canvas_fill_bg(canvas, lv_palette_main(LV_PALETTE_YELLOW), LV_OPA_COVER);
     } else {
-        lv_canvas_fill_bg(canvas, lv_color_white(), LV_OPA_COVER);
+        lv_canvas_fill_bg(canvas, BATTERY_ACCENT_COLOR, LV_OPA_COVER);
     }
 
     
@@ -92,16 +102,16 @@ static void draw_battery(lv_obj_t *canvas, uint8_t level, bool usb_present) {
 
 
     lv_canvas_set_px(canvas, 0, 0, lv_color_black());
-    lv_canvas_set_px(canvas, 0, 4, lv_color_black());
-    lv_canvas_set_px(canvas, 101, 0, lv_color_black());
-    lv_canvas_set_px(canvas, 101, 4, lv_color_black());
+    lv_canvas_set_px(canvas, 0, BATTERY_CANVAS_HEIGHT - 1, lv_color_black());
+    lv_canvas_set_px(canvas, BATTERY_CANVAS_WIDTH - 1, 0, lv_color_black());
+    lv_canvas_set_px(canvas, BATTERY_CANVAS_WIDTH - 1, BATTERY_CANVAS_HEIGHT - 1, lv_color_black());
 
     if (level <= 99 && level > 0)
     {
-        lv_canvas_draw_rect(canvas, level, 1, 100 - level, 3, &rect_fill_dsc);
-        lv_canvas_set_px(canvas, 100, 1, lv_color_black());
-        lv_canvas_set_px(canvas, 100, 2, lv_color_black());
-        lv_canvas_set_px(canvas, 100, 3, lv_color_black());
+        lv_canvas_draw_rect(canvas, level, 1, 100 - level, BATTERY_BAR_HEIGHT, &rect_fill_dsc);
+        for (int y = 1; y <= BATTERY_BAR_HEIGHT; y++) {
+            lv_canvas_set_px(canvas, 100, y, lv_color_black());
+        }
     }
     
 }
@@ -216,13 +226,13 @@ ZMK_SUBSCRIPTION(widget_dongle_battery_status, zmk_usb_conn_state_changed);
 int zmk_widget_dongle_battery_status_init(struct zmk_widget_dongle_battery_status *widget, lv_obj_t *parent) {
     widget->obj = lv_obj_create(parent);
 
-    lv_obj_set_size(widget->obj, 240, 40);
+    lv_obj_set_size(widget->obj, 240, 44);
     
     for (int i = 0; i < ZMK_SPLIT_CENTRAL_PERIPHERAL_COUNT + SOURCE_OFFSET; i++) {
         lv_obj_t *image_canvas = lv_canvas_create(widget->obj);
         lv_obj_t *battery_label = lv_label_create(widget->obj);
 
-        lv_canvas_set_buffer(image_canvas, battery_image_buffer[i], 102, 5, LV_IMG_CF_TRUE_COLOR);
+        lv_canvas_set_buffer(image_canvas, battery_image_buffer[i], BATTERY_CANVAS_WIDTH, BATTERY_CANVAS_HEIGHT, LV_IMG_CF_TRUE_COLOR);
 
         lv_obj_align(image_canvas, LV_ALIGN_BOTTOM_MID, -60 +(i * 120), -8);
         lv_obj_align(battery_label, LV_ALIGN_TOP_MID, -60 +(i * 120), 0);

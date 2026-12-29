@@ -34,6 +34,20 @@ static struct zmk_widget_mod_status mod_widget;
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
+// Custom dark theme: black background, white text, cyan accent for the
+// active layer name and the battery bars (see widgets/battery_status.c).
+#define SCREEN_ACCENT_COLOR lv_color_hex(0x00E5FF)
+
+// Strip the default theme's box styling (background, border, padding) from
+// widget containers so only their content is visible on the black screen.
+static void make_container_transparent(lv_obj_t *obj)
+{
+    lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(obj, 0, LV_PART_MAIN);
+}
+
 lv_style_t global_style;
 
 lv_obj_t *zmk_display_status_screen()
@@ -53,26 +67,31 @@ lv_obj_t *zmk_display_status_screen()
 
 #if CONFIG_DONGLE_SCREEN_OUTPUT_ACTIVE
     zmk_widget_output_status_init(&output_status_widget, screen);
+    make_container_transparent(zmk_widget_output_status_obj(&output_status_widget));
     lv_obj_align(zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_TOP_MID, 0, 10);
 #endif
 
 #if CONFIG_DONGLE_SCREEN_BATTERY_ACTIVE
     zmk_widget_dongle_battery_status_init(&dongle_battery_status_widget, screen);
+    make_container_transparent(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget));
     lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_BOTTOM_MID, 0, 0);
 #endif
 
 #if CONFIG_DONGLE_SCREEN_WPM_ACTIVE
     zmk_widget_wpm_status_init(&wpm_status_widget, screen);
+    make_container_transparent(zmk_widget_wpm_status_obj(&wpm_status_widget));
     lv_obj_align(zmk_widget_wpm_status_obj(&wpm_status_widget), LV_ALIGN_TOP_LEFT, 20, 20);
 #endif
 
 #if CONFIG_DONGLE_SCREEN_LAYER_ACTIVE
     zmk_widget_layer_status_init(&layer_status_widget, screen);
+    lv_obj_set_style_text_color(zmk_widget_layer_status_obj(&layer_status_widget), SCREEN_ACCENT_COLOR, 0);
     lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_CENTER, 0, 0);
 #endif
 
 #if CONFIG_DONGLE_SCREEN_MODIFIER_ACTIVE
     zmk_widget_mod_status_init(&mod_widget, screen);
+    make_container_transparent(zmk_widget_mod_status_obj(&mod_widget));
     lv_obj_align(zmk_widget_mod_status_obj(&mod_widget), LV_ALIGN_CENTER, 0, 35);
 #endif
 
