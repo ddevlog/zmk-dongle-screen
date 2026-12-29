@@ -73,13 +73,13 @@ lv_obj_t *zmk_display_status_screen()
     // Modifier row: CAPS CTRL SHIFT ALT GUI
 #if CONFIG_DONGLE_SCREEN_MODIFIER_ACTIVE
     zmk_widget_mod_status_init(&mod_widget, screen);
-    lv_obj_align(zmk_widget_mod_status_obj(&mod_widget), LV_ALIGN_TOP_MID, 0, 170);
+    lv_obj_align(zmk_widget_mod_status_obj(&mod_widget), LV_ALIGN_TOP_MID, 0, 160);
 #endif
 
     // Battery cards: LEFT / RIGHT with percentage and progress bar
 #if CONFIG_DONGLE_SCREEN_BATTERY_ACTIVE
     zmk_widget_dongle_battery_status_init(&dongle_battery_status_widget, screen);
-    lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_MID, 0, 200);
+    lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_MID, 0, 190);
 #endif
 
     return screen;
