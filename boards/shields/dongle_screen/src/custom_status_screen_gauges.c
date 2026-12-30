@@ -167,6 +167,15 @@ ZMK_DISPLAY_WIDGET_LISTENER(g_mod, struct g_mod_state, g_mod_update, g_mod_get_s
 ZMK_SUBSCRIPTION(g_mod, zmk_modifiers_state_changed);
 ZMK_SUBSCRIPTION(g_mod, zmk_hid_indicators_changed);
 
+// Reliable polling on the display workqueue (LVGL-safe), in case modifier
+// events don't reach the display on the central.
+static void g_mod_poll_cb(struct k_work *work)
+{
+    g_mod_update(g_mod_get_state(NULL));
+    k_work_schedule(&g_mod_poll_work, K_MSEC(100));
+}
+static K_WORK_DELAYABLE_DEFINE(g_mod_poll_work, g_mod_poll_cb);
+
 lv_obj_t *zmk_display_status_screen()
 {
     lv_obj_t *screen = lv_obj_create(NULL);
@@ -266,6 +275,7 @@ lv_obj_t *zmk_display_status_screen()
     g_batt_init();
     g_out_init();
     g_mod_init();
+    k_work_schedule_on_queue(zmk_display_work_q(), &g_mod_poll_work, K_MSEC(100));
 
     return screen;
 }
