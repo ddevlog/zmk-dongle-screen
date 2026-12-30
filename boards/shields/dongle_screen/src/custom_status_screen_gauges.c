@@ -9,6 +9,8 @@
 // Dark "gauges" theme: graphite background, amber accent, ring battery
 // indicators. Selected via CONFIG_DONGLE_SCREEN_THEME_GAUGES; otherwise the
 // light paper screen (custom_status_screen.c) is used.
+// All LVGL updates go through ZMK_DISPLAY_WIDGET_LISTENER so they run on the
+// display workqueue (LVGL is not thread-safe).
 #if CONFIG_DONGLE_SCREEN_THEME_GAUGES
 
 #include <zephyr/kernel.h>
@@ -22,6 +24,8 @@
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
+#include <zmk/events/modifiers_state_changed.h>
+#include <zmk/events/hid_indicators_changed.h>
 #include <zmk/keymap.h>
 #include <zmk/endpoints.h>
 #include <zmk/ble.h>
@@ -67,82 +71,93 @@ static void g_style_card(lv_obj_t *o, lv_coord_t r)
 }
 
 /* ---- layer ---- */
-static int g_layer_cb(const zmk_event_t *eh)
+struct g_layer_state { uint8_t index; const char *label; };
+static struct g_layer_state g_layer_get_state(const zmk_event_t *eh)
 {
     uint8_t idx = zmk_keymap_highest_layer_active();
-    const char *label = zmk_keymap_layer_name(idx);
-    lv_label_set_text_fmt(g_index_label, "LAYER %d", idx);
-    if (label) {
-        lv_label_set_text(g_name_label, label);
-    } else {
-        lv_label_set_text_fmt(g_name_label, "%d", idx);
-    }
-    return 0;
+    return (struct g_layer_state){ .index = idx, .label = zmk_keymap_layer_name(idx) };
 }
-ZMK_LISTENER(gauges_layer, g_layer_cb);
-ZMK_SUBSCRIPTION(gauges_layer, zmk_layer_state_changed);
+static void g_layer_update(struct g_layer_state s)
+{
+    lv_label_set_text_fmt(g_index_label, "LAYER %d", s.index);
+    if (s.label) lv_label_set_text(g_name_label, s.label);
+    else lv_label_set_text_fmt(g_name_label, "%d", s.index);
+}
+ZMK_DISPLAY_WIDGET_LISTENER(g_layer, struct g_layer_state, g_layer_update, g_layer_get_state);
+ZMK_SUBSCRIPTION(g_layer, zmk_layer_state_changed);
 
 /* ---- battery rings ---- */
-static int g_batt_cb(const zmk_event_t *eh)
+struct g_batt_state { uint8_t source; uint8_t level; };
+static struct g_batt_state g_batt_get_state(const zmk_event_t *eh)
 {
     const struct zmk_peripheral_battery_state_changed *ev =
         as_zmk_peripheral_battery_state_changed(eh);
-    if (!ev) return 0;
-    int i = ev->source - G_SRC_OFFSET;
-    if (i < 0 || i > 1) return 0;
-    uint8_t lvl = ev->state_of_charge;
-    if (lvl < 1) {
+    if (ev) return (struct g_batt_state){ .source = ev->source, .level = ev->state_of_charge };
+    return (struct g_batt_state){ .source = 0, .level = 0 };
+}
+static void g_batt_update(struct g_batt_state s)
+{
+    int i = s.source - G_SRC_OFFSET;
+    if (i < 0 || i > 1) return;
+    if (s.level < 1) {
         lv_label_set_text(g_pct[i], "X");
         lv_obj_set_style_text_color(g_pct[i], G_RED, 0);
         lv_obj_set_style_arc_color(g_arc[i], G_RED, LV_PART_INDICATOR);
         lv_arc_set_value(g_arc[i], 0);
     } else {
-        lv_color_t c = (lvl <= 10) ? G_AMBER : G_AMBER;
-        lv_label_set_text_fmt(g_pct[i], "%u%%", lvl);
-        lv_obj_set_style_text_color(g_pct[i], (lvl <= 10) ? G_AMBER : G_INK, 0);
-        lv_obj_set_style_arc_color(g_arc[i], c, LV_PART_INDICATOR);
-        lv_arc_set_value(g_arc[i], lvl);
+        lv_label_set_text_fmt(g_pct[i], "%u%%", s.level);
+        lv_obj_set_style_text_color(g_pct[i], (s.level <= 10) ? G_AMBER : G_INK, 0);
+        lv_obj_set_style_arc_color(g_arc[i], G_AMBER, LV_PART_INDICATOR);
+        lv_arc_set_value(g_arc[i], s.level);
     }
-    return 0;
 }
-ZMK_LISTENER(gauges_batt, g_batt_cb);
-ZMK_SUBSCRIPTION(gauges_batt, zmk_peripheral_battery_state_changed);
+ZMK_DISPLAY_WIDGET_LISTENER(g_batt, struct g_batt_state, g_batt_update, g_batt_get_state);
+ZMK_SUBSCRIPTION(g_batt, zmk_peripheral_battery_state_changed);
 
 /* ---- output ---- */
-static void g_out_update(void)
+struct g_out_state { bool usb; bool ready; bool connected; int profile; };
+static struct g_out_state g_out_get_state(const zmk_event_t *eh)
 {
     struct zmk_endpoint_instance ep = zmk_endpoints_selected();
-    if (ep.transport == ZMK_TRANSPORT_USB) {
-        lv_label_set_text(g_out_label, zmk_usb_is_hid_ready() ? "USB" : "USB!");
-        lv_obj_set_style_text_color(g_out_label,
-                                    zmk_usb_is_hid_ready() ? G_AMBER : G_RED, 0);
+    return (struct g_out_state){
+        .usb = ep.transport == ZMK_TRANSPORT_USB,
+        .ready = zmk_usb_is_hid_ready(),
+        .connected = zmk_ble_active_profile_is_connected(),
+        .profile = zmk_ble_active_profile_index(),
+    };
+}
+static void g_out_update(struct g_out_state s)
+{
+    if (s.usb) {
+        lv_label_set_text(g_out_label, s.ready ? "USB" : "USB!");
+        lv_obj_set_style_text_color(g_out_label, s.ready ? G_AMBER : G_RED, 0);
     } else {
-        lv_label_set_text_fmt(g_out_label, "BT %d", zmk_ble_active_profile_index() + 1);
-        lv_obj_set_style_text_color(g_out_label,
-                                    zmk_ble_active_profile_is_connected() ? G_AMBER : G_GRAY, 0);
+        lv_label_set_text_fmt(g_out_label, "BT %d", s.profile + 1);
+        lv_obj_set_style_text_color(g_out_label, s.connected ? G_AMBER : G_GRAY, 0);
     }
 }
-static int g_out_cb(const zmk_event_t *eh)
-{
-    g_out_update();
-    return 0;
-}
-ZMK_LISTENER(gauges_out, g_out_cb);
-ZMK_SUBSCRIPTION(gauges_out, zmk_endpoint_changed);
-ZMK_SUBSCRIPTION(gauges_out, zmk_ble_active_profile_changed);
-ZMK_SUBSCRIPTION(gauges_out, zmk_usb_conn_state_changed);
+ZMK_DISPLAY_WIDGET_LISTENER(g_out, struct g_out_state, g_out_update, g_out_get_state);
+ZMK_SUBSCRIPTION(g_out, zmk_endpoint_changed);
+ZMK_SUBSCRIPTION(g_out, zmk_ble_active_profile_changed);
+ZMK_SUBSCRIPTION(g_out, zmk_usb_conn_state_changed);
 
-/* ---- modifiers (polled) ---- */
-static void g_mod_update(void)
+/* ---- modifiers ---- */
+struct g_mod_state { uint8_t mods; uint8_t ind; };
+static struct g_mod_state g_mod_get_state(const zmk_event_t *eh)
 {
-    uint8_t mods = zmk_hid_get_keyboard_report()->body.modifiers;
-    uint8_t ind = zmk_hid_indicators_get_current_profile();
+    return (struct g_mod_state){
+        .mods = zmk_hid_get_keyboard_report()->body.modifiers,
+        .ind = zmk_hid_indicators_get_current_profile(),
+    };
+}
+static void g_mod_update(struct g_mod_state s)
+{
     bool active[G_MOD_COUNT] = {
-        (ind & 0x02) != 0,
-        (mods & (MOD_LCTL | MOD_RCTL)) != 0,
-        (mods & (MOD_LSFT | MOD_RSFT)) != 0,
-        (mods & (MOD_LALT | MOD_RALT)) != 0,
-        (mods & (MOD_LGUI | MOD_RGUI)) != 0,
+        (s.ind & 0x02) != 0,
+        (s.mods & (MOD_LCTL | MOD_RCTL)) != 0,
+        (s.mods & (MOD_LSFT | MOD_RSFT)) != 0,
+        (s.mods & (MOD_LALT | MOD_RALT)) != 0,
+        (s.mods & (MOD_LGUI | MOD_RGUI)) != 0,
     };
     for (int i = 0; i < G_MOD_COUNT; i++) {
         lv_obj_set_style_bg_color(g_mod_dot[i], active[i] ? G_AMBER : G_BG, LV_PART_MAIN);
@@ -150,11 +165,9 @@ static void g_mod_update(void)
         lv_obj_set_style_text_color(g_mod_label[i], active[i] ? G_INK : G_GRAY, 0);
     }
 }
-static void g_mod_timer_cb(struct k_timer *t)
-{
-    g_mod_update();
-}
-static struct k_timer g_mod_timer;
+ZMK_DISPLAY_WIDGET_LISTENER(g_mod, struct g_mod_state, g_mod_update, g_mod_get_state);
+ZMK_SUBSCRIPTION(g_mod, zmk_modifiers_state_changed);
+ZMK_SUBSCRIPTION(g_mod, zmk_hid_indicators_changed);
 
 lv_obj_t *zmk_display_status_screen()
 {
@@ -257,11 +270,10 @@ lv_obj_t *zmk_display_status_screen()
         lv_obj_align(bl, LV_ALIGN_BOTTOM_MID, 0, -8);
     }
 
-    k_timer_init(&g_mod_timer, g_mod_timer_cb, NULL);
-    k_timer_start(&g_mod_timer, K_MSEC(100), K_MSEC(100));
-
-    g_out_update();
-    g_mod_update();
+    g_layer_init();
+    g_batt_init();
+    g_out_init();
+    g_mod_init();
 
     return screen;
 }
