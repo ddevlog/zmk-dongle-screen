@@ -15,6 +15,7 @@ config ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
     select LV_USE_ANIMATION
     select LV_USE_LINE 
     select LV_USE_BAR
+    select LV_USE_ARC
     select LV_FONT_UNSCII_8
     select ZMK_WPM
     select ZMK_HID_INDICATORS
@@ -34,6 +35,10 @@ config LV_FONT_MONTSERRAT_28
 config DONGLE_SCREEN_NAME_LABEL
     string "Keyboard name shown in the top bar of the status screen"
     default "CORNE"
+
+config DONGLE_SCREEN_THEME_GAUGES
+    bool "Use the dark 'gauges' theme (ring battery indicators) instead of light paper"
+    default n
 
 config ZMK_DONGLE_DISPLAY_DONGLE_BATTERY
     bool "Show also the battery level of the dongle"

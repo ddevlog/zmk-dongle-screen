@@ -6,6 +6,10 @@
 
 #include "custom_status_screen.h"
 
+// Light paper is the default; gauges theme lives in
+// custom_status_screen_gauges.c (CONFIG_DONGLE_SCREEN_THEME_GAUGES).
+#if !CONFIG_DONGLE_SCREEN_THEME_GAUGES
+
 #if CONFIG_DONGLE_SCREEN_OUTPUT_ACTIVE
 #include "widgets/output_status.h"
 static struct zmk_widget_output_status output_status_widget;
@@ -79,3 +83,4 @@ lv_obj_t *zmk_display_status_screen()
 
     return screen;
 }
+#endif /* !CONFIG_DONGLE_SCREEN_THEME_GAUGES */
