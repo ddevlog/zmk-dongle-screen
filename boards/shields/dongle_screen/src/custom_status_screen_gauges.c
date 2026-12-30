@@ -46,10 +46,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define G_MOD_COUNT 5
 static const char *g_mod_names[G_MOD_COUNT] = {"CAPS", "CTRL", "SHIFT", "ALT", "GUI"};
 
-static lv_obj_t *g_index_label;
 static lv_obj_t *g_name_label;
 static lv_obj_t *g_out_label;
-static lv_obj_t *g_mod_dot[G_MOD_COUNT];
 static lv_obj_t *g_mod_label[G_MOD_COUNT];
 static lv_obj_t *g_arc[2];
 static lv_obj_t *g_pct[2];
@@ -79,7 +77,6 @@ static struct g_layer_state g_layer_get_state(const zmk_event_t *eh)
 }
 static void g_layer_update(struct g_layer_state s)
 {
-    lv_label_set_text_fmt(g_index_label, "LAYER %d", s.index);
     if (s.label) lv_label_set_text(g_name_label, s.label);
     else lv_label_set_text_fmt(g_name_label, "%d", s.index);
 }
@@ -143,7 +140,7 @@ ZMK_SUBSCRIPTION(g_out, zmk_endpoint_changed);
 ZMK_SUBSCRIPTION(g_out, zmk_ble_active_profile_changed);
 ZMK_SUBSCRIPTION(g_out, zmk_usb_conn_state_changed);
 
-/* ---- modifiers ---- */
+/* ---- modifiers (boxed) ---- */
 struct g_mod_state { uint8_t mods; uint8_t ind; };
 static struct g_mod_state g_mod_get_state(const zmk_event_t *eh)
 {
@@ -162,9 +159,8 @@ static void g_mod_update(struct g_mod_state s)
         (s.mods & (MOD_LGUI | MOD_RGUI)) != 0,
     };
     for (int i = 0; i < G_MOD_COUNT; i++) {
-        lv_obj_set_style_bg_color(g_mod_dot[i], active[i] ? G_AMBER : G_BG, LV_PART_MAIN);
-        lv_obj_set_style_border_color(g_mod_dot[i], active[i] ? G_AMBER : G_GRAY, LV_PART_MAIN);
         lv_obj_set_style_text_color(g_mod_label[i], active[i] ? G_INK : G_GRAY, 0);
+        lv_obj_set_style_border_color(g_mod_label[i], active[i] ? G_INK : G_GRAY, 0);
     }
 }
 ZMK_DISPLAY_WIDGET_LISTENER(g_mod, struct g_mod_state, g_mod_update, g_mod_get_state);
@@ -203,52 +199,46 @@ lv_obj_t *zmk_display_status_screen()
     lv_obj_set_style_text_color(g_out_label, G_AMBER, 0);
     lv_obj_center(g_out_label);
 
-    /* layer card */
+    /* narrow layer card: big name + amber underline, no "LAYER" text */
     lv_obj_t *card = lv_obj_create(screen);
     g_style_card(card, 12);
-    lv_obj_set_size(card, 220, 100);
+    lv_obj_set_size(card, 180, 90);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 40);
-    g_index_label = lv_label_create(card);
-    lv_label_set_text(g_index_label, "LAYER 0");
-    lv_obj_set_style_text_font(g_index_label, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(g_index_label, G_GRAY, 0);
-    lv_obj_align(g_index_label, LV_ALIGN_TOP_MID, 0, 10);
     g_name_label = lv_label_create(card);
     lv_label_set_text(g_name_label, "");
     lv_obj_set_style_text_font(g_name_label, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(g_name_label, G_INK, 0);
-    lv_obj_align(g_name_label, LV_ALIGN_CENTER, 0, -4);
-    lv_obj_t *lay = lv_label_create(card);
-    lv_label_set_text(lay, "QWERTY");
-    lv_obj_set_style_text_font(lay, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_text_color(lay, G_AMBER, 0);
-    lv_obj_align(lay, LV_ALIGN_BOTTOM_MID, 0, -10);
+    lv_obj_align(g_name_label, LV_ALIGN_CENTER, 0, -6);
+    lv_obj_t *underline = lv_obj_create(card);
+    lv_obj_set_size(underline, 40, 3);
+    lv_obj_set_style_bg_color(underline, G_AMBER, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(underline, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(underline, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_width(underline, 0, LV_PART_MAIN);
+    lv_obj_clear_flag(underline, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_align(underline, LV_ALIGN_BOTTOM_MID, 0, -12);
 
-    /* modifier dots */
+    /* narrow boxed modifiers */
     for (int i = 0; i < G_MOD_COUNT; i++) {
-        lv_coord_t x = cx - 88 + i * 44;
-        g_mod_dot[i] = lv_obj_create(screen);
-        lv_obj_set_size(g_mod_dot[i], 10, 10);
-        lv_obj_set_pos(g_mod_dot[i], x - 5, 150);
-        lv_obj_set_style_radius(g_mod_dot[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
-        lv_obj_set_style_bg_color(g_mod_dot[i], G_BG, LV_PART_MAIN);
-        lv_obj_set_style_bg_opa(g_mod_dot[i], LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_style_border_width(g_mod_dot[i], 1, LV_PART_MAIN);
-        lv_obj_set_style_border_color(g_mod_dot[i], G_GRAY, LV_PART_MAIN);
-        lv_obj_clear_flag(g_mod_dot[i], LV_OBJ_FLAG_SCROLLABLE);
         g_mod_label[i] = lv_label_create(screen);
         lv_label_set_text(g_mod_label[i], g_mod_names[i]);
         lv_obj_set_style_text_font(g_mod_label[i], &lv_font_montserrat_12, 0);
         lv_obj_set_style_text_color(g_mod_label[i], G_GRAY, 0);
-        lv_obj_align_to(g_mod_label[i], g_mod_dot[i], LV_ALIGN_OUT_BOTTOM_MID, 0, 4);
+        lv_obj_set_style_border_width(g_mod_label[i], 1, 0);
+        lv_obj_set_style_border_color(g_mod_label[i], G_GRAY, 0);
+        lv_obj_set_style_radius(g_mod_label[i], 4, 0);
+        lv_obj_set_style_pad_hor(g_mod_label[i], 4, 0);
+        lv_obj_set_style_pad_ver(g_mod_label[i], 3, 0);
+        lv_obj_set_style_bg_opa(g_mod_label[i], LV_OPA_TRANSP, 0);
+        lv_obj_align(g_mod_label[i], LV_ALIGN_TOP_MID, -92 + i * 46, 142);
     }
 
-    /* battery rings */
+    /* larger battery rings */
     for (int i = 0; i < 2; i++) {
         lv_coord_t x = cx - 55 + i * 110;
         g_arc[i] = lv_arc_create(screen);
-        lv_obj_set_size(g_arc[i], 56, 56);
-        lv_obj_set_pos(g_arc[i], x - 28, 172);
+        lv_obj_set_size(g_arc[i], 64, 64);
+        lv_obj_set_pos(g_arc[i], x - 32, 170);
         lv_arc_set_range(g_arc[i], 0, 100);
         lv_arc_set_value(g_arc[i], 0);
         lv_arc_set_bg_angles(g_arc[i], 135, 45);
@@ -262,7 +252,7 @@ lv_obj_t *zmk_display_status_screen()
         lv_obj_clear_flag(g_arc[i], LV_OBJ_FLAG_CLICKABLE);
         g_pct[i] = lv_label_create(g_arc[i]);
         lv_label_set_text(g_pct[i], "--");
-        lv_obj_set_style_text_font(g_pct[i], &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(g_pct[i], &lv_font_montserrat_16, 0);
         lv_obj_set_style_text_color(g_pct[i], G_INK, 0);
         lv_obj_align(g_pct[i], LV_ALIGN_CENTER, 0, -4);
         lv_obj_t *bl = lv_label_create(g_arc[i]);
