@@ -36,7 +36,7 @@
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-#define G_BG      lv_color_hex(0x101418)
+#define G_BG      lv_color_hex(0x000000)
 #define G_CARD    lv_color_hex(0x1E242B)
 #define G_INK     lv_color_hex(0xFFFFFF)
 #define G_GRAY    lv_color_hex(0x8A949E)
