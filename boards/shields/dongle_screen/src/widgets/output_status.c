@@ -22,8 +22,6 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
-lv_point_t selection_line_points[] = {{0, 0}, {13, 0}}; // will be replaced with lv_point_precise_t
-
 struct output_status_state
 {
     struct zmk_endpoint_instance selected_endpoint;
@@ -37,58 +35,41 @@ static struct output_status_state get_state(const zmk_event_t *_eh)
 {
     return (struct output_status_state){
         .selected_endpoint = zmk_endpoints_selected(),                     // 0 = USB , 1 = BLE
-        .active_profile_index = zmk_ble_active_profile_index(),            // 0-3 BLE profiles
+        .active_profile_index = zmk_ble_active_profile_index(),            // 0-4 BLE profiles
         .active_profile_connected = zmk_ble_active_profile_is_connected(), // 0 = not connected, 1 = connected
-        .active_profile_bonded = !zmk_ble_active_profile_is_open(),        // 0 =  BLE not bonded, 1 = bonded
+        .active_profile_bonded = !zmk_ble_active_profile_is_open(),        // 0 = BLE not bonded, 1 = bonded
         .usb_is_hid_ready = zmk_usb_is_hid_ready()};                       // 0 = not ready, 1 = ready
 }
 
 static void set_status_symbol(struct zmk_widget_output_status *widget, struct output_status_state state)
 {
-    const char *ble_color = "ffffff";
-    const char *usb_color = "ffffff";
-    char transport_text[50] = {};
-    if (state.usb_is_hid_ready == 0)
+    lv_color_t indicator_color;
+    char transport_text[12];
+
+    if (state.selected_endpoint.transport == ZMK_TRANSPORT_USB)
     {
-        usb_color = "ff0000";
+        indicator_color = state.usb_is_hid_ready ? lv_color_hex(0x2456E6) : lv_color_hex(0xD03030);
+        snprintf(transport_text, sizeof(transport_text), "USB");
     }
     else
     {
-        usb_color = "ffffff";
+        if (state.active_profile_connected == 1)
+        {
+            indicator_color = lv_color_hex(0x2456E6);
+        }
+        else if (state.active_profile_bonded == 1)
+        {
+            indicator_color = lv_color_hex(0x9A968C);
+        }
+        else
+        {
+            indicator_color = lv_color_hex(0xDDD8CC);
+        }
+        snprintf(transport_text, sizeof(transport_text), "BT %d", state.active_profile_index + 1);
     }
 
-    if (state.active_profile_connected == 1)
-    {
-        ble_color = "00ff00";
-    }
-    else if (state.active_profile_bonded == 1)
-    {
-        ble_color = "0000ff";
-    }
-    else
-    {
-        ble_color = "ffffff";
-    }
-
-    switch (state.selected_endpoint.transport)
-    {
-    case ZMK_TRANSPORT_USB:
-        snprintf(transport_text, sizeof(transport_text), "> #%s USB#\n#%s BLE#", usb_color, ble_color);
-        break;
-    case ZMK_TRANSPORT_BLE:
-        snprintf(transport_text, sizeof(transport_text), "#%s USB#\n> #%s BLE#", usb_color, ble_color);
-        break;
-    }
-
-    lv_label_set_recolor(widget->transport_label, true);
-    lv_obj_set_style_text_align(widget->transport_label, LV_TEXT_ALIGN_RIGHT, 0);
+    lv_obj_set_style_bg_color(widget->indicator, indicator_color, LV_PART_MAIN);
     lv_label_set_text(widget->transport_label, transport_text);
-
-    char ble_text[12];
-
-    snprintf(ble_text, sizeof(ble_text), "%d", state.active_profile_index + 1);
-    // lv_obj_set_style_text_align(widget->ble_label, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_label_set_text(widget->ble_label, ble_text);
 }
 
 static void output_status_update_cb(struct output_status_state state)
@@ -106,17 +87,37 @@ ZMK_SUBSCRIPTION(widget_output_status, zmk_endpoint_changed);
 ZMK_SUBSCRIPTION(widget_output_status, zmk_ble_active_profile_changed);
 ZMK_SUBSCRIPTION(widget_output_status, zmk_usb_conn_state_changed);
 
-// output_status.c
+// Top bar: rounded pill with a connection indicator, the keyboard name
+// and the current output (USB / BT n) on the right.
 int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_obj_t *parent)
 {
     widget->obj = lv_obj_create(parent);
-    lv_obj_set_size(widget->obj, 240, 77);
+    lv_obj_set_size(widget->obj, 220, 28);
+    lv_obj_set_style_bg_opa(widget->obj, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(widget->obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(widget->obj, 0, LV_PART_MAIN);
+    lv_obj_clear_flag(widget->obj, LV_OBJ_FLAG_SCROLLABLE);
+
+    widget->indicator = lv_obj_create(widget->obj);
+    lv_obj_set_size(widget->indicator, 5, 12);
+    lv_obj_set_style_radius(widget->indicator, 3, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(widget->indicator, lv_color_hex(0x2456E6), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(widget->indicator, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(widget->indicator, 0, LV_PART_MAIN);
+    lv_obj_clear_flag(widget->indicator, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_align(widget->indicator, LV_ALIGN_LEFT_MID, 12, 0);
+
+    widget->name_label = lv_label_create(widget->obj);
+    lv_label_set_text(widget->name_label, CONFIG_DONGLE_SCREEN_NAME_LABEL);
+    lv_obj_set_style_text_font(widget->name_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(widget->name_label, lv_color_hex(0x1A1A1A), 0);
+    lv_obj_align(widget->name_label, LV_ALIGN_LEFT_MID, 26, 0);
 
     widget->transport_label = lv_label_create(widget->obj);
-    lv_obj_align(widget->transport_label, LV_ALIGN_TOP_RIGHT, -10, 10);
-
-    widget->ble_label = lv_label_create(widget->obj);
-    lv_obj_align(widget->ble_label, LV_ALIGN_TOP_RIGHT, -10, 56);
+    lv_obj_set_style_text_font(widget->transport_label, &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(widget->transport_label, lv_color_hex(0x9A968C), 0);
+    lv_label_set_text(widget->transport_label, "");
+    lv_obj_align(widget->transport_label, LV_ALIGN_RIGHT_MID, -12, 0);
 
     sys_slist_append(&widgets, &widget->node);
 
