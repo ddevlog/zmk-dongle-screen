@@ -8,7 +8,7 @@
 
 // Light paper is the default; gauges theme lives in
 // custom_status_screen_gauges.c (CONFIG_DONGLE_SCREEN_THEME_GAUGES).
-#if !CONFIG_DONGLE_SCREEN_THEME_GAUGES
+#if !CONFIG_DONGLE_SCREEN_THEME_GAUGES && !CONFIG_DONGLE_SCREEN_THEME_MONO
 
 #if CONFIG_DONGLE_SCREEN_OUTPUT_ACTIVE
 #include "widgets/output_status.h"

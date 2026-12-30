@@ -40,6 +40,10 @@ config DONGLE_SCREEN_THEME_GAUGES
     bool "Use the dark 'gauges' theme (ring battery indicators) instead of light paper"
     default n
 
+config DONGLE_SCREEN_THEME_MONO
+    bool "Use the 'minimal mono / terminal' theme (black + green) instead of light paper"
+    default n
+
 config ZMK_DONGLE_DISPLAY_DONGLE_BATTERY
     bool "Show also the battery level of the dongle"
     depends on BT && (!ZMK_SPLIT_BLE || ZMK_SPLIT_ROLE_CENTRAL)
