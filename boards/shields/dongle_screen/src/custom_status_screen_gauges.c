@@ -173,7 +173,7 @@ static struct k_work_delayable g_mod_poll_work;
 static void g_mod_poll_cb(struct k_work *work)
 {
     g_mod_update(g_mod_get_state(NULL));
-    k_work_schedule(&g_mod_poll_work, K_MSEC(100));
+    k_work_schedule_for_queue(zmk_display_work_q(), &g_mod_poll_work, K_MSEC(100));
 }
 
 lv_obj_t *zmk_display_status_screen()
@@ -276,7 +276,7 @@ lv_obj_t *zmk_display_status_screen()
     g_out_init();
     g_mod_init();
     k_work_init_delayable(&g_mod_poll_work, g_mod_poll_cb);
-    k_work_schedule_on_queue(zmk_display_work_q(), &g_mod_poll_work, K_MSEC(100));
+    k_work_schedule_for_queue(zmk_display_work_q(), &g_mod_poll_work, K_MSEC(100));
 
     return screen;
 }
