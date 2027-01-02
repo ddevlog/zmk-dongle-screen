@@ -35,7 +35,7 @@
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #define M_BG    lv_color_hex(0x000000)
-#define M_GREEN lv_color_hex(0x39FF5A)
+#define M_GREEN lv_color_hex(0x4682B4)
 #define M_WHITE lv_color_hex(0xFFFFFF)
 #define M_GRAY  lv_color_hex(0x666666)
 #define M_DIM   lv_color_hex(0x2A2A2A)
